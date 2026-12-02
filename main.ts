@@ -45,11 +45,18 @@ const caps: DossierCaps = {
 // Copy a directory tree by hand instead of cpSync: walk each entry,
 // make directories as we meet them, copy plain files, and refuse
 // anything that is not a file or a directory so a stray symlink can
-// never slip into the submitted tree. Returns the file count.
+// never slip into the submitted tree. Hidden entries are skipped
+// outright: the scorer only accepts output paths whose parts start
+// with a letter, digit or underscore, so a dotfile such as
+// game/.gitkeep or .DS_Store copied into the output would fail the
+// dev-phase scoring run. Returns the file count.
 function copyTree(fromDir: string, toDir: string): number {
   let copied = 0;
   mkdirSync(toDir, { recursive: true });
   for (const entry of readdirSync(fromDir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) {
+      continue;
+    }
     const source = join(fromDir, entry.name);
     const target = join(toDir, entry.name);
     if (entry.isDirectory()) {
